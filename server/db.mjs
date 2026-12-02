@@ -102,6 +102,7 @@ CREATE TABLE IF NOT EXISTS departments (
 CREATE TABLE IF NOT EXISTS categories (
   category_id INTEGER PRIMARY KEY AUTOINCREMENT,
   category_name VARCHAR(100) NOT NULL UNIQUE,
+  sla_hours INTEGER NOT NULL DEFAULT 72,
   created_at INTEGER NOT NULL
 );
 
@@ -130,6 +131,7 @@ CREATE TABLE IF NOT EXISTS complaints (
   dept_id INTEGER NOT NULL,
   student_id INTEGER NOT NULL,
   assigned_faculty_id INTEGER NULL,
+  escalated_to_id INTEGER NULL,
   stage_index INTEGER NOT NULL DEFAULT 0 CHECK (stage_index BETWEEN 0 AND 3),
   is_confidential INTEGER NOT NULL DEFAULT 0,
   is_escalated INTEGER NOT NULL DEFAULT 0,
@@ -138,7 +140,8 @@ CREATE TABLE IF NOT EXISTS complaints (
   FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE RESTRICT,
   FOREIGN KEY (dept_id) REFERENCES departments(dept_id) ON DELETE RESTRICT,
   FOREIGN KEY (student_id) REFERENCES users(user_id) ON DELETE RESTRICT,
-  FOREIGN KEY (assigned_faculty_id) REFERENCES users(user_id) ON DELETE SET NULL
+  FOREIGN KEY (assigned_faculty_id) REFERENCES users(user_id) ON DELETE SET NULL,
+  FOREIGN KEY (escalated_to_id) REFERENCES users(user_id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS attachments (
@@ -204,6 +207,7 @@ CREATE TABLE IF NOT EXISTS departments (
 CREATE TABLE IF NOT EXISTS categories (
   category_id SERIAL PRIMARY KEY,
   category_name VARCHAR(100) NOT NULL UNIQUE,
+  sla_hours INTEGER NOT NULL DEFAULT 72,
   created_at BIGINT NOT NULL
 );
 
@@ -230,6 +234,7 @@ CREATE TABLE IF NOT EXISTS complaints (
   dept_id INTEGER NOT NULL REFERENCES departments(dept_id) ON DELETE RESTRICT,
   student_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE RESTRICT,
   assigned_faculty_id INTEGER NULL REFERENCES users(user_id) ON DELETE SET NULL,
+  escalated_to_id INTEGER NULL REFERENCES users(user_id) ON DELETE SET NULL,
   stage_index INTEGER NOT NULL DEFAULT 0 CHECK (stage_index BETWEEN 0 AND 3),
   is_confidential BOOLEAN NOT NULL DEFAULT FALSE,
   is_escalated BOOLEAN NOT NULL DEFAULT FALSE,
@@ -309,13 +314,21 @@ async function seedIfEmpty(db) {
     );
   }
 
-  const cats = ["Academic", "Hostel", "Infrastructure", "Harassment", "Fees & Finance"];
-  for (const name of cats) {
+  const cats = [
+    ["Academic", 72],
+    ["Hostel", 48],
+    ["Infrastructure", 48],
+    ["Harassment", 24],
+    ["Fees & Finance", 72],
+  ];
+  for (const [name, slaHours] of cats) {
     await db.query(
-      "INSERT INTO categories (category_name, created_at) VALUES ($1, $2) ON CONFLICT (category_name) DO NOTHING",
-      [name, now]
+      "INSERT INTO categories (category_name, sla_hours, created_at) VALUES ($1, $2, $3) ON CONFLICT (category_name) DO NOTHING",
+      [name, slaHours, now]
     );
   }
+  await db.query("UPDATE categories SET sla_hours = 24 WHERE category_name = 'Harassment' AND sla_hours = 72");
+  await db.query("UPDATE categories SET sla_hours = 48 WHERE category_name IN ('Hostel', 'Infrastructure') AND sla_hours = 72");
 
   const { rows: deptRows } = await db.query("SELECT dept_id, dept_name FROM departments");
   const deptMap = Object.fromEntries(deptRows.map((r) => [r.dept_name, r.dept_id]));
@@ -329,13 +342,18 @@ async function seedIfEmpty(db) {
     { name: "Aisha Verma", email: "aisha.verma@jklu.edu.in", role: "student", dept: "Computer Science", rollNo: "2024BTECH015", designation: "", hash: studentHash, provider: "microsoft_365" },
     { name: "Rohan Mehta", email: "rohan.mehta@jklu.edu.in", role: "student", dept: "Mechanical Engineering", rollNo: "2024BTECH088", designation: "", hash: studentHash, provider: "email" },
     { name: "Dr. Priya Sharma", email: "priya.sharma@jklu.edu.in", role: "faculty", dept: "Computer Science", rollNo: "", designation: "HOD, Computer Science & Engineering", hash: facultyHash, provider: "microsoft_365" },
+    { name: "Prof. Ankit Tiwari", email: "ankit.tiwari@jklu.edu.in", role: "faculty", dept: "Computer Science", rollNo: "", designation: "Assistant Professor, CSE", hash: facultyHash, provider: "email" },
     { name: "Dr. Rajesh Singhal", email: "rajesh.singhal@jklu.edu.in", role: "faculty", dept: "Mechanical Engineering", rollNo: "", designation: "HOD, Mechanical Engineering", hash: facultyHash, provider: "microsoft_365" },
+    { name: "Dr. Neha Kulkarni", email: "neha.kulkarni@jklu.edu.in", role: "faculty", dept: "Mechanical Engineering", rollNo: "", designation: "Associate Professor, Mechanical Engineering", hash: facultyHash, provider: "email" },
     { name: "Dr. Vikram Malhotra", email: "vikram.malhotra@jklu.edu.in", role: "faculty", dept: "Electrical Engineering", rollNo: "", designation: "HOD, Electrical Engineering", hash: facultyHash, provider: "microsoft_365" },
     { name: "Chief Warden (Prof. S. K. Verma)", email: "warden@jklu.edu.in", role: "faculty", dept: "Hostel & Facilities", rollNo: "", designation: "Hostel & Facilities Management", hash: facultyHash, provider: "microsoft_365" },
+    { name: "Ms. Kavita Rathore", email: "kavita.rathore@jklu.edu.in", role: "faculty", dept: "Hostel & Facilities", rollNo: "", designation: "Assistant Warden, Girls Hostel", hash: facultyHash, provider: "email" },
     { name: "Mr. Manoj Joshi", email: "manoj.joshi@jklu.edu.in", role: "faculty", dept: "Finance & Accounts", rollNo: "", designation: "Chief Finance & Accounts Officer", hash: facultyHash, provider: "microsoft_365" },
-    { name: "Dr. Aman Kapoor", email: "aman.kapoor@jklu.edu.in", role: "faculty", dept: "Administration", rollNo: "", designation: "Dean of Student Affairs", hash: facultyHash, provider: "microsoft_365" },
+    { name: "Dr. Aman Kapoor", email: "aman.kapoor@jklu.edu.in", role: "faculty", dept: "Administration", rollNo: "", designation: "Senior Escalation · Dean of Student Affairs", hash: facultyHash, provider: "microsoft_365" },
+    { name: "Prof. Arvind Saxena", email: "dean.academics@jklu.edu.in", role: "faculty", dept: "Administration", rollNo: "", designation: "Senior Escalation · Dean of Academic Affairs", hash: facultyHash, provider: "microsoft_365" },
+    { name: "Prof. Dheeraj Mathur", email: "pro.vc@jklu.edu.in", role: "faculty", dept: "Administration", rollNo: "", designation: "Senior Escalation · Pro-Vice Chancellor", hash: facultyHash, provider: "microsoft_365" },
     { name: "Prof. Sunita Gupta", email: "icc@jklu.edu.in", role: "faculty", dept: "Internal Complaints Committee (ICC)", rollNo: "", designation: "Presiding Officer, ICC", hash: facultyHash, provider: "microsoft_365" },
-    { name: "Registrar's Office", email: "registrar@jklu.edu.in", role: "admin", dept: "Administration", rollNo: "", designation: "University Registrar", hash: adminHash, provider: "microsoft_365" },
+    { name: "Registrar's Office", email: "registrar@jklu.edu.in", role: "admin", dept: "Administration", rollNo: "", designation: "University Registrar (Apex Authority)", hash: adminHash, provider: "microsoft_365" },
   ];
 
   for (const u of seedUsers) {
@@ -519,6 +537,9 @@ export async function getDb() {
       });
       const adapter = createPostgresAdapter(pool);
       await adapter.exec(POSTGRES_DDL);
+      await adapter.exec("ALTER TABLE categories ADD COLUMN IF NOT EXISTS sla_hours INTEGER NOT NULL DEFAULT 72");
+      await adapter.exec("ALTER TABLE complaints ADD COLUMN IF NOT EXISTS escalated_to_id INTEGER NULL REFERENCES users(user_id) ON DELETE SET NULL");
+      await adapter.exec("CREATE INDEX IF NOT EXISTS idx_complaints_escalated_to ON complaints(escalated_to_id)");
       await seedIfEmpty(adapter);
       console.log("[db] Connected to PostgreSQL (3NF relational schema ready)");
       return adapter;
@@ -529,6 +550,15 @@ export async function getDb() {
     const sqliteDb = new DatabaseSync(SQLITE_PATH);
     const adapter = createSqliteAdapter(sqliteDb);
     await adapter.exec(SQLITE_DDL);
+    const { rows: catCols } = await adapter.query("PRAGMA table_info(categories)");
+    if (!catCols.some((col) => col.name === "sla_hours")) {
+      await adapter.exec("ALTER TABLE categories ADD COLUMN sla_hours INTEGER NOT NULL DEFAULT 72");
+    }
+    const { rows: cmpCols } = await adapter.query("PRAGMA table_info(complaints)");
+    if (!cmpCols.some((col) => col.name === "escalated_to_id")) {
+      await adapter.exec("ALTER TABLE complaints ADD COLUMN escalated_to_id INTEGER NULL REFERENCES users(user_id) ON DELETE SET NULL");
+      await adapter.exec("CREATE INDEX IF NOT EXISTS idx_complaints_escalated_to ON complaints(escalated_to_id)");
+    }
     await seedIfEmpty(adapter);
     console.log(`[db] Connected to SQLite (${SQLITE_PATH})`);
     return adapter;

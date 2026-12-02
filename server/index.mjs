@@ -10,6 +10,7 @@ const ROOT_DIR = path.resolve(__dirname, "..");
 const DIST_DIR = path.join(ROOT_DIR, "dist");
 
 const STAGES = ["Submitted", "In Review", "Action Taken", "Resolved"];
+const DEFAULT_SLA_HOURS = 72;
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
@@ -18,7 +19,7 @@ async function fetchBootstrap(db) {
   const [deptsRes, catsRes, usersRes, complaintsRes, commentsRes, attachmentsRes, upvotesRes, notifsRes] =
     await Promise.all([
       db.query("SELECT dept_name FROM departments ORDER BY dept_id ASC"),
-      db.query("SELECT category_name FROM categories ORDER BY category_id ASC"),
+      db.query("SELECT category_name, sla_hours FROM categories ORDER BY category_id ASC"),
       db.query(
         `SELECT u.user_id, u.full_name, u.email, u.role_id, d.dept_name, u.roll_no, u.designation, u.auth_provider, u.verified, u.created_at
          FROM users u
@@ -26,15 +27,17 @@ async function fetchBootstrap(db) {
          ORDER BY u.user_id ASC`
       ),
       db.query(
-        `SELECT c.complaint_id, c.title, c.description, cat.category_name, d.dept_name,
+        `SELECT c.complaint_id, c.title, c.description, cat.category_name, cat.sla_hours, d.dept_name,
                 s.full_name AS student_name, s.email AS student_email,
                 f.full_name AS faculty_name, f.email AS faculty_email,
+                ef.full_name AS escalated_to_name, ef.email AS escalated_to_email,
                 c.stage_index, c.is_confidential, c.is_escalated, c.created_at, c.updated_at
          FROM complaints c
          JOIN categories cat ON c.category_id = cat.category_id
          JOIN departments d ON c.dept_id = d.dept_id
          JOIN users s ON c.student_id = s.user_id
          LEFT JOIN users f ON c.assigned_faculty_id = f.user_id
+         LEFT JOIN users ef ON c.escalated_to_id = ef.user_id
          ORDER BY c.created_at DESC`
       ),
       db.query(
@@ -96,10 +99,14 @@ async function fetchBootstrap(db) {
       studentEmail: c.student_email,
       faculty: c.faculty_name || "Dr. Aman Kapoor",
       facultyEmail: c.faculty_email || "aman.kapoor@jklu.edu.in",
+      escalatedTo: c.escalated_to_name || (c.is_escalated ? "Registrar's Office" : ""),
+      escalatedToEmail: c.escalated_to_email || (c.is_escalated ? "registrar@jklu.edu.in" : ""),
       stageIndex: Number(c.stage_index),
       escalated: Boolean(c.is_escalated),
       confidential: Boolean(c.is_confidential),
+      slaHours: Number(c.sla_hours || DEFAULT_SLA_HOURS),
       created: Number(c.created_at),
+      updatedAt: Number(c.updated_at || c.created_at),
       comments: commentsByCmp[c.complaint_id] || [],
       attachments: attachmentsByCmp[c.complaint_id] || [],
       upvotes: upvotesByCmp[c.complaint_id] || [],
@@ -131,6 +138,7 @@ async function fetchBootstrap(db) {
     dbEngine: db.engine,
     departments: deptsRes.rows.map((d) => d.dept_name),
     categories: catsRes.rows.map((c) => c.category_name),
+    categorySla: Object.fromEntries(catsRes.rows.map((c) => [c.category_name, Number(c.sla_hours || DEFAULT_SLA_HOURS)])),
     users,
     complaints,
     notifications,
@@ -177,6 +185,114 @@ async function createNotification(tx, userId, text, when = Date.now()) {
   );
 }
 
+async function resolveEscalationSenior(tx, currentFacultyId, deptId, preferredIdentifier = "") {
+  if (preferredIdentifier) {
+    const chosen = await resolveUserByIdentifier(tx, preferredIdentifier);
+    if (chosen && (chosen.role_id === "faculty" || chosen.role_id === "admin")) return chosen;
+  }
+  const { rows: deptHods } = await tx.query(
+    `SELECT user_id, full_name, email, role_id
+     FROM users
+     WHERE role_id = 'faculty' AND dept_id = $1 AND user_id <> $2
+       AND (LOWER(designation) LIKE '%hod%' OR LOWER(designation) LIKE '%head%' OR LOWER(designation) LIKE '%chief warden%')
+       AND LOWER(designation) NOT LIKE '%assistant%'
+     ORDER BY user_id ASC LIMIT 1`,
+    [deptId, currentFacultyId || -1]
+  );
+  if (deptHods[0]) return deptHods[0];
+
+  const { rows: seniors } = await tx.query(
+    `SELECT user_id, full_name, email, role_id
+     FROM users
+     WHERE (role_id = 'faculty' OR role_id = 'admin') AND user_id <> $1
+       AND (LOWER(designation) LIKE '%senior escalation%' OR LOWER(designation) LIKE '%dean%' OR LOWER(designation) LIKE '%pro-vice%' OR role_id = 'admin')
+     ORDER BY CASE WHEN role_id = 'faculty' THEN 0 ELSE 1 END, user_id ASC
+     LIMIT 1`,
+    [currentFacultyId || -1]
+  );
+  return seniors[0] || null;
+}
+
+async function runAutoEscalation(db) {
+  const now = Date.now();
+  const falseVal = db.engine === "postgres" ? false : 0;
+  const trueVal = db.engine === "postgres" ? true : 1;
+
+  const { rows: overdue } = await db.query(
+    `SELECT c.complaint_id, c.title, c.dept_id, c.student_id, c.assigned_faculty_id, cat.category_name, cat.sla_hours
+     FROM complaints c
+     JOIN categories cat ON c.category_id = cat.category_id
+     WHERE c.stage_index < 3
+       AND c.is_escalated = $1
+       AND ($2 - c.updated_at) >= (cat.sla_hours * 3600000)`,
+    [falseVal, now]
+  );
+  if (!overdue.length) return 0;
+
+  let escalatedCount = 0;
+  await db.transaction(async (tx) => {
+    tx.engine = db.engine;
+    const { rows: admins } = await tx.query("SELECT user_id, full_name FROM users WHERE role_id = 'admin' LIMIT 1");
+    const adminId = admins[0]?.user_id || null;
+
+    for (const c of overdue) {
+      const slaHrs = Number(c.sla_hours || DEFAULT_SLA_HOURS);
+      const senior = await resolveEscalationSenior(tx, c.assigned_faculty_id, c.dept_id);
+      const seniorName = senior?.full_name || "Registrar's Office";
+      const upd = await tx.query(
+        `UPDATE complaints
+         SET is_escalated = $1, escalated_to_id = $2, updated_at = $3
+         WHERE complaint_id = $4 AND stage_index < 3 AND is_escalated = $5`,
+        [trueVal, senior?.user_id || adminId || null, now, c.complaint_id, falseVal]
+      );
+      if ((upd.rowCount || 0) === 0) continue;
+      escalatedCount += 1;
+
+      const actorId = c.assigned_faculty_id || adminId || c.student_id;
+      await tx.query(
+        "INSERT INTO comments (complaint_id, user_id, comment_text, created_at) VALUES ($1, $2, $3, $4)",
+        [
+          c.complaint_id,
+          actorId,
+          `Auto-escalated to ${seniorName} after ${slaHrs} hours without resolution (${c.category_name} SLA exceeded).`,
+          now,
+        ]
+      );
+      await createNotification(
+        tx,
+        c.student_id,
+        `${c.complaint_id} (${c.category_name}) was auto-escalated to ${seniorName} after ${slaHrs}h.`,
+        now
+      );
+      if (senior && senior.user_id !== adminId) {
+        await createNotification(
+          tx,
+          senior.user_id,
+          `Escalated to you (${slaHrs}h ${c.category_name} SLA): ${c.complaint_id} ("${c.title}").`,
+          now
+        );
+      }
+      if (c.assigned_faculty_id) {
+        await createNotification(
+          tx,
+          c.assigned_faculty_id,
+          `SLA Breach (${slaHrs}h ${c.category_name}): ${c.complaint_id} auto-escalated to ${seniorName}.`,
+          now
+        );
+      }
+      if (adminId) {
+        await createNotification(
+          tx,
+          adminId,
+          `SLA Breach (${slaHrs}h ${c.category_name}): ${c.complaint_id} ("${c.title}") escalated to ${seniorName}.`,
+          now
+        );
+      }
+    }
+  });
+  return escalatedCount;
+}
+
 app.get("/api/health", async (_req, res) => {
   try {
     const db = await getDb();
@@ -190,6 +306,7 @@ app.get("/api/health", async (_req, res) => {
 app.get("/api/bootstrap", async (_req, res) => {
   try {
     const db = await getDb();
+    await runAutoEscalation(db);
     const payload = await fetchBootstrap(db);
     res.json(payload);
   } catch (err) {
@@ -460,6 +577,7 @@ app.post("/api/complaints/:id/escalate", async (req, res) => {
     const db = await getDb();
     const id = req.params.id;
     const actorEmail = String(req.body?.actorEmail || req.body?.actorName || "");
+    const targetEmail = String(req.body?.escalatedToEmail || req.body?.escalatedTo || "");
 
     await db.transaction(async (tx) => {
       tx.engine = db.engine;
@@ -467,19 +585,27 @@ app.post("/api/complaints/:id/escalate", async (req, res) => {
       const c = rows[0];
       if (!c) throw Object.assign(new Error("Complaint not found"), { status: 404 });
       const actor = (await resolveUserByIdentifier(tx, actorEmail)) || { user_id: c.assigned_faculty_id, full_name: "Faculty" };
+      const senior = await resolveEscalationSenior(tx, c.assigned_faculty_id, c.dept_id, targetEmail);
+      const seniorName = senior?.full_name || "Department Head / Registrar";
       const now = Date.now();
       const escVal = db.engine === "postgres" ? true : 1;
-      await tx.query("UPDATE complaints SET is_escalated = $1, updated_at = $2 WHERE complaint_id = $3", [escVal, now, id]);
+      await tx.query(
+        "UPDATE complaints SET is_escalated = $1, escalated_to_id = $2, updated_at = $3 WHERE complaint_id = $4",
+        [escVal, senior?.user_id || null, now, id]
+      );
       await tx.query("INSERT INTO comments (complaint_id, user_id, comment_text, created_at) VALUES ($1, $2, $3, $4)", [
         id,
         actor.user_id,
-        "Escalated this complaint to the department head.",
+        `Escalated this complaint to ${seniorName}.`,
         now,
       ]);
-      await createNotification(tx, c.student_id, `${id} was escalated to the department head.`, now);
+      await createNotification(tx, c.student_id, `${id} was escalated to ${seniorName}.`, now);
+      if (senior && senior.user_id !== actor.user_id) {
+        await createNotification(tx, senior.user_id, `${id} was escalated to you by ${actor.full_name}.`, now);
+      }
       const { rows: admins } = await tx.query("SELECT user_id FROM users WHERE role_id = 'admin' LIMIT 1");
-      if (admins[0]) {
-        await createNotification(tx, admins[0].user_id, `${id} was escalated by ${actor.full_name}.`, now);
+      if (admins[0] && admins[0].user_id !== senior?.user_id) {
+        await createNotification(tx, admins[0].user_id, `${id} was escalated to ${seniorName} by ${actor.full_name}.`, now);
       }
     });
 
@@ -503,7 +629,10 @@ app.post("/api/complaints/:id/clear-escalation", async (req, res) => {
       const actor = (await resolveUserByIdentifier(tx, actorEmail)) || { user_id: c.assigned_faculty_id };
       const now = Date.now();
       const escVal = db.engine === "postgres" ? false : 0;
-      await tx.query("UPDATE complaints SET is_escalated = $1, updated_at = $2 WHERE complaint_id = $3", [escVal, now, id]);
+      await tx.query(
+        "UPDATE complaints SET is_escalated = $1, escalated_to_id = NULL, updated_at = $2 WHERE complaint_id = $3",
+        [escVal, now, id]
+      );
       await tx.query("INSERT INTO comments (complaint_id, user_id, comment_text, created_at) VALUES ($1, $2, $3, $4)", [
         id,
         actor.user_id,
@@ -664,10 +793,12 @@ app.post("/api/categories", async (req, res) => {
   try {
     const db = await getDb();
     const name = String(req.body?.name || "").trim();
+    const rawSla = Number(req.body?.slaHours);
+    const slaHours = Number.isFinite(rawSla) ? Math.min(168, Math.max(12, Math.round(rawSla))) : DEFAULT_SLA_HOURS;
     if (!name) return res.status(400).json({ error: "Category name is required." });
     const { rows: existing } = await db.query("SELECT 1 FROM categories WHERE category_name = $1", [name]);
     if (existing.length) return res.status(409).json({ error: "Already exists" });
-    await db.query("INSERT INTO categories (category_name, created_at) VALUES ($1, $2)", [name, Date.now()]);
+    await db.query("INSERT INTO categories (category_name, sla_hours, created_at) VALUES ($1, $2, $3)", [name, slaHours, Date.now()]);
     res.status(201).json({ bootstrap: await fetchBootstrap(db) });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -684,6 +815,56 @@ app.delete("/api/categories/:name", async (req, res) => {
     );
     if (inUse.length) return res.status(409).json({ error: "Category is in use by existing complaints." });
     await db.query("DELETE FROM categories WHERE category_name = $1", [name]);
+    res.json({ bootstrap: await fetchBootstrap(db) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post("/api/faculty", async (req, res) => {
+  try {
+    const db = await getDb();
+    const fullName = String(req.body?.name || "").trim();
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const deptName = String(req.body?.dept || "Computer Science").trim();
+    const designation = String(req.body?.designation || "").trim() || "Faculty Handler";
+    const password = String(req.body?.password || "faculty123");
+
+    if (!fullName || fullName.length < 2) return res.status(400).json({ error: "Teacher / faculty name is required." });
+    if (!email.endsWith("@jklu.edu.in")) return res.status(400).json({ error: "Email must end with @jklu.edu.in" });
+
+    const existing = await resolveUserByIdentifier(db, email);
+    if (existing) return res.status(409).json({ error: "A user with this email already exists." });
+
+    const { rows: deptRows } = await db.query("SELECT dept_id FROM departments WHERE dept_name = $1 LIMIT 1", [deptName]);
+    if (!deptRows[0]) return res.status(400).json({ error: "Invalid department selected." });
+
+    const salt = "salt_jklu";
+    const passwordHash = sha256(`${salt}:${password}`);
+    const verifiedVal = db.engine === "postgres" ? true : 1;
+
+    await db.query(
+      `INSERT INTO users (full_name, email, password_hash, password_salt, role_id, dept_id, roll_no, designation, auth_provider, verified, created_at)
+       VALUES ($1, $2, $3, $4, 'faculty', $5, '', $6, 'email', $7, $8)`,
+      [fullName, email, passwordHash, salt, deptRows[0].dept_id, designation, verifiedVal, Date.now()]
+    );
+    res.status(201).json({ bootstrap: await fetchBootstrap(db) });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete("/api/faculty/:id", async (req, res) => {
+  try {
+    const db = await getDb();
+    const userId = Number(req.params.id);
+    if (!Number.isFinite(userId)) return res.status(400).json({ error: "Invalid faculty ID." });
+    const { rows: inUse } = await db.query(
+      "SELECT 1 FROM complaints WHERE assigned_faculty_id = $1 OR escalated_to_id = $1 LIMIT 1",
+      [userId]
+    );
+    if (inUse.length) return res.status(409).json({ error: "Faculty is currently assigned to complaints (FK protected)." });
+    await db.query("DELETE FROM users WHERE user_id = $1 AND role_id = 'faculty'", [userId]);
     res.json({ bootstrap: await fetchBootstrap(db) });
   } catch (err) {
     res.status(500).json({ error: err.message });

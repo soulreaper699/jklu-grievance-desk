@@ -972,6 +972,31 @@
       border-color: var(--amber);
     }
 
+    .step.escalated .dot {
+      background: var(--rust);
+      border-color: var(--rust);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--rust) 22%, transparent);
+    }
+
+    .step.escalated .lbl {
+      color: var(--rust);
+      font-weight: 700;
+    }
+
+    .sla-note {
+      font-size: 12px;
+      color: var(--ink-soft);
+      margin: -6px 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sla-note.escalated {
+      color: var(--rust);
+      font-weight: 600;
+    }
+
     .step .lbl {
       font-size: 11px;
       color: var(--ink-soft);
@@ -3592,7 +3617,9 @@
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 5px;">
             <button type="button" class="quick-chip" data-quick="chirag.negi@jklu.edu.in" style="font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--rule); background:var(--paper); color:var(--ink); cursor:pointer;">Chirag (Student)</button>
+            <button type="button" class="quick-chip" data-quick="ankit.tiwari@jklu.edu.in" style="font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--rule); background:var(--paper); color:var(--ink); cursor:pointer;">Prof. Ankit (CS Teacher)</button>
             <button type="button" class="quick-chip" data-quick="priya.sharma@jklu.edu.in" style="font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--rule); background:var(--paper); color:var(--ink); cursor:pointer;">Dr. Priya (CS HOD)</button>
+            <button type="button" class="quick-chip" data-quick="dean.academics@jklu.edu.in" style="font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--rule); background:var(--paper); color:var(--ink); cursor:pointer;">Dean Academics (Senior)</button>
             <button type="button" class="quick-chip" data-quick="registrar@jklu.edu.in" style="font-size:11px; padding:4px 9px; border-radius:12px; border:1px solid var(--rule); background:var(--paper); color:var(--ink); cursor:pointer;">Registrar (Admin)</button>
           </div>
         </div>
@@ -3714,11 +3741,16 @@
       const STUDENTS = ["Chirag Negi", "Aisha Verma", "Rohan Mehta"];
       const FACULTY = [
         { name: "Dr. Priya Sharma", email: "priya.sharma@jklu.edu.in", dept: "Computer Science", designation: "HOD, Computer Science & Engineering" },
+        { name: "Prof. Ankit Tiwari", email: "ankit.tiwari@jklu.edu.in", dept: "Computer Science", designation: "Assistant Professor, CSE" },
         { name: "Dr. Rajesh Singhal", email: "rajesh.singhal@jklu.edu.in", dept: "Mechanical Engineering", designation: "HOD, Mechanical Engineering" },
+        { name: "Dr. Neha Kulkarni", email: "neha.kulkarni@jklu.edu.in", dept: "Mechanical Engineering", designation: "Associate Professor, Mechanical Engineering" },
         { name: "Dr. Vikram Malhotra", email: "vikram.malhotra@jklu.edu.in", dept: "Electrical Engineering", designation: "HOD, Electrical Engineering" },
         { name: "Chief Warden (Prof. S. K. Verma)", email: "warden@jklu.edu.in", dept: "Hostel & Facilities", designation: "Hostel & Facilities Management" },
+        { name: "Ms. Kavita Rathore", email: "kavita.rathore@jklu.edu.in", dept: "Hostel & Facilities", designation: "Assistant Warden, Girls Hostel" },
         { name: "Mr. Manoj Joshi", email: "manoj.joshi@jklu.edu.in", dept: "Finance & Accounts", designation: "Chief Finance & Accounts Officer" },
-        { name: "Dr. Aman Kapoor", email: "aman.kapoor@jklu.edu.in", dept: "Administration", designation: "Dean of Student Affairs" },
+        { name: "Dr. Aman Kapoor", email: "aman.kapoor@jklu.edu.in", dept: "Administration", designation: "Senior Escalation · Dean of Student Affairs" },
+        { name: "Prof. Arvind Saxena", email: "dean.academics@jklu.edu.in", dept: "Administration", designation: "Senior Escalation · Dean of Academic Affairs" },
+        { name: "Prof. Dheeraj Mathur", email: "pro.vc@jklu.edu.in", dept: "Administration", designation: "Senior Escalation · Pro-Vice Chancellor" },
         { name: "Prof. Sunita Gupta", email: "icc@jklu.edu.in", dept: "Internal Complaints Committee (ICC)", designation: "Presiding Officer, ICC" }
       ];
       const ADMIN_NAME = "Registrar's Office";
@@ -3878,6 +3910,18 @@
               verified: true
             },
             {
+              id: "usr_4a",
+              name: "Prof. Ankit Tiwari",
+              email: "ankit.tiwari@jklu.edu.in",
+              role: "faculty",
+              dept: "Computer Science",
+              designation: "Assistant Professor, CSE",
+              passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
+              salt: "salt_jklu",
+              authProvider: "email",
+              verified: true
+            },
+            {
               id: "usr_4b",
               name: "Dr. Rajesh Singhal",
               email: "rajesh.singhal@jklu.edu.in",
@@ -3887,6 +3931,18 @@
               passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
               salt: "salt_jklu",
               authProvider: "microsoft_365",
+              verified: true
+            },
+            {
+              id: "usr_4d",
+              name: "Dr. Neha Kulkarni",
+              email: "neha.kulkarni@jklu.edu.in",
+              role: "faculty",
+              dept: "Mechanical Engineering",
+              designation: "Associate Professor, Mechanical Engineering",
+              passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
+              salt: "salt_jklu",
+              authProvider: "email",
               verified: true
             },
             {
@@ -3914,6 +3970,18 @@
               verified: true
             },
             {
+              id: "usr_5a",
+              name: "Ms. Kavita Rathore",
+              email: "kavita.rathore@jklu.edu.in",
+              role: "faculty",
+              dept: "Hostel & Facilities",
+              designation: "Assistant Warden, Girls Hostel",
+              passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
+              salt: "salt_jklu",
+              authProvider: "email",
+              verified: true
+            },
+            {
               id: "usr_5b",
               name: "Mr. Manoj Joshi",
               email: "manoj.joshi@jklu.edu.in",
@@ -3931,7 +3999,31 @@
               email: "aman.kapoor@jklu.edu.in",
               role: "faculty",
               dept: "Administration",
-              designation: "Dean of Student Affairs",
+              designation: "Senior Escalation · Dean of Student Affairs",
+              passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
+              salt: "salt_jklu",
+              authProvider: "microsoft_365",
+              verified: true
+            },
+            {
+              id: "usr_6b",
+              name: "Prof. Arvind Saxena",
+              email: "dean.academics@jklu.edu.in",
+              role: "faculty",
+              dept: "Administration",
+              designation: "Senior Escalation · Dean of Academic Affairs",
+              passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
+              salt: "salt_jklu",
+              authProvider: "microsoft_365",
+              verified: true
+            },
+            {
+              id: "usr_6c",
+              name: "Prof. Dheeraj Mathur",
+              email: "pro.vc@jklu.edu.in",
+              role: "faculty",
+              dept: "Administration",
+              designation: "Senior Escalation · Pro-Vice Chancellor",
               passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
               salt: "salt_jklu",
               authProvider: "microsoft_365",
@@ -3955,7 +4047,7 @@
               email: "registrar@jklu.edu.in",
               role: "admin",
               dept: "Administration",
-              designation: "University Registrar",
+              designation: "University Registrar (Apex Authority)",
               passwordHash: "2fcb6b42aea71b633c23dc8724ce024a8f1a612e72198687f3c1e38e92bc1f3c",
               salt: "salt_jklu",
               authProvider: "microsoft_365",
@@ -4067,6 +4159,7 @@
         db = {
           departments: data.departments || db.departments,
           categories: data.categories || db.categories,
+          categorySla: data.categorySla || db.categorySla,
           users: data.users || db.users,
           complaints: data.complaints || db.complaints,
           notifications: data.notifications || [],
@@ -4679,7 +4772,7 @@
         let items;
         if (role === "student") items = [["home", "Home"], ["new", "File a complaint"], ["mine", "My complaints"], ["browse", "Browse complaints"], ["notif", "Notifications"]];
         else if (role === "faculty") items = [["home", "Home"], ["queue", "Assigned to me"], ["all", "All complaints"], ["notif", "Notifications"]];
-        else items = [["home", "Home"], ["depts", "Departments"], ["cats", "Categories"], ["all", "All complaints"]];
+        else items = [["home", "Home"], ["depts", "Departments"], ["cats", "Categories"], ["faculty", "Teachers & Faculty"], ["all", "All complaints"]];
         navList.innerHTML = "";
         items.forEach(([key, label]) => {
           const b = document.createElement("button");
@@ -4784,7 +4877,7 @@
       <div>
         <div class="ticket-id">${escapeHtml(c.id)} · ${escapeHtml(c.category)} · ${escapeHtml(c.department)}</div>
         <div class="ticket-title">${escapeHtml(c.title)}</div>
-        <div class="ticket-meta">${opts.showStudent ? "Filed by " + escapeHtml(c.student) + " · " : ""}Handled by ${escapeHtml(c.faculty)} · ${fmtDate(c.created)}</div>
+        <div class="ticket-meta">${opts.showStudent ? "Filed by " + escapeHtml(c.student) + " · " : ""}Handled by ${escapeHtml(c.faculty)}${c.escalated && c.escalatedTo ? " · Escalated to " + escapeHtml(c.escalatedTo) : ""} · ${fmtDate(c.created)}</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">${badgeFor(c)}${upvoteChipHtml}</div>`;
 
@@ -4808,15 +4901,25 @@
         body.className = "ticket-body";
         const stepsHtml = STAGES.map((s, i) => {
           let cls = "";
-          if (!c.escalated) {
-            if (i < c.stageIndex) cls = "done";
-            else if (i === c.stageIndex) cls = "current done";
-          }
+          if (i < c.stageIndex) cls = "done";
+          else if (i === c.stageIndex) cls = c.escalated ? "current" : "current done";
           return `<div class="step ${cls}"><div class="dot"></div><div class="lbl">${s}</div></div>`;
-        }).join("");
+        }).join("") + (c.escalated ? '<div class="step escalated"><div class="dot"></div><div class="lbl">Escalated</div></div>' : "");
+
+        const slaHours = Number(c.slaHours || (db.categorySla && db.categorySla[c.category]) || (c.category === "Harassment" ? 24 : (c.category === "Hostel" || c.category === "Infrastructure") ? 48 : 72));
+        const refTs = Number(c.updatedAt || c.created || Date.now());
+        const hrsLeft = Math.max(0, Math.ceil((refTs + slaHours * 3600000 - Date.now()) / 3600000));
+        const escTargetLabel = c.escalatedTo ? escapeHtml(c.escalatedTo) : "Department Head / Registrar";
+        const slaHtml = c.escalated
+          ? `<div class="sla-note escalated">Escalated to ${escTargetLabel} (${slaHours}h ${escapeHtml(c.category)} SLA) — normal progression paused until cleared.</div>`
+          : (c.stageIndex < STAGES.length - 1
+              ? `<div class="sla-note">${slaHours}h ${escapeHtml(c.category)} SLA active — auto-escalates in ${hrsLeft} hr${hrsLeft === 1 ? "" : "s"} if no action is taken.</div>`
+              : "");
+
         body.innerHTML = `
       <div class="desc">${escapeHtml(c.desc)}</div>
       <div class="stepper">${stepsHtml}</div>
+      ${slaHtml}
       <div class="actions-row" data-actions></div>
       <div class="attach-section">
         <h4>Attachments</h4>
@@ -4838,7 +4941,7 @@
 
         // actions
         const actionsRow = body.querySelector("[data-actions]");
-        if (role === "faculty" && opts.canAct) {
+        if ((role === "faculty" || role === "admin") && opts.canAct) {
           if (!c.escalated && c.stageIndex < STAGES.length - 1) {
             const adv = document.createElement("button");
             adv.className = "btn";
@@ -4865,28 +4968,58 @@
             actionsRow.appendChild(adv);
           }
           if (!c.escalated && c.stageIndex < STAGES.length - 1) {
+            const seniorChoices = (db.users || []).filter(u =>
+              (u.role === "faculty" || u.role === "admin") &&
+              u.email !== c.facultyEmail &&
+              (u.role === "admin" || /senior|hod|dean|pro-vice|chief warden|icc/i.test(u.designation || ""))
+            );
+            const fallbackChoices = [
+              { name: "Prof. Arvind Saxena", email: "dean.academics@jklu.edu.in", designation: "Dean of Academic Affairs" },
+              { name: "Dr. Aman Kapoor", email: "aman.kapoor@jklu.edu.in", designation: "Dean of Student Affairs" },
+              { name: "Prof. Dheeraj Mathur", email: "pro.vc@jklu.edu.in", designation: "Pro-Vice Chancellor" },
+              { name: "Registrar's Office", email: "registrar@jklu.edu.in", designation: "University Registrar" }
+            ];
+            const escOptions = seniorChoices.length ? seniorChoices : fallbackChoices;
+
+            const escTargetSel = document.createElement("select");
+            escTargetSel.style.cssText = "width:auto; max-width:240px; padding:7px 10px; font-size:12.5px; border-radius:8px; border:1px solid var(--rule); background:var(--paper-raised); color:var(--ink);";
+            escTargetSel.innerHTML = escOptions.map(u => `<option value="${escapeHtml(u.email)}">Escalate to: ${escapeHtml(u.name)}${u.designation ? " (" + escapeHtml(u.designation.replace(/^Senior Escalation · /, "")) + ")" : ""}</option>`).join("");
+            escTargetSel.addEventListener("click", e => e.stopPropagation());
+            actionsRow.appendChild(escTargetSel);
+
             const esc = document.createElement("button");
             esc.className = "btn ghost";
             esc.textContent = "Escalate";
             esc.addEventListener("click", async (e) => {
               e.stopPropagation();
+              const chosenEmail = escTargetSel.value;
+              const chosenUser = escOptions.find(u => u.email === chosenEmail);
+              const chosenName = chosenUser ? chosenUser.name : "Department Head / Registrar";
               if (apiEnabled) {
                 try {
                   const res = await apiRequest(`/api/complaints/${encodeURIComponent(c.id)}/escalate`, {
                     method: "POST",
-                    body: JSON.stringify({ actorEmail: currentUserEmail, actorName: currentUser })
+                    body: JSON.stringify({
+                      actorEmail: currentUserEmail,
+                      actorName: currentUser,
+                      escalatedToEmail: chosenEmail,
+                      escalatedTo: chosenName
+                    })
                   });
                   applyBootstrap(res.bootstrap);
                   renderPage();
-                  toast("Complaint escalated");
+                  toast(`Complaint escalated to ${chosenName}`);
                 } catch (err) { toast(err.message || "Escalation failed"); }
                 return;
               }
               c.escalated = true;
-              c.comments.push({ who: currentUser, text: "Escalated this complaint to the department head.", when: Date.now() });
-              notify(c.student, `${c.id} was escalated to the department head.`);
-              notify(ADMIN_NAME, `${c.id} was escalated by ${currentUser}.`);
-              save(); renderPage(); toast("Complaint escalated");
+              c.escalatedTo = chosenName;
+              c.escalatedToEmail = chosenEmail;
+              c.comments.push({ who: currentUser, text: `Escalated this complaint to ${chosenName}.`, when: Date.now() });
+              notify(c.student, `${c.id} was escalated to ${chosenName}.`);
+              notify(chosenName, `${c.id} was escalated to you by ${currentUser}.`);
+              notify(ADMIN_NAME, `${c.id} was escalated to ${chosenName} by ${currentUser}.`);
+              save(); renderPage(); toast(`Complaint escalated to ${chosenName}`);
             });
             actionsRow.appendChild(esc);
           }
@@ -5261,13 +5394,17 @@
       }
 
       function renderFacultyQueue() {
-        pageTitle.textContent = "Assigned to me";
+        pageTitle.textContent = "Assigned & escalated to me";
         const mine = db.complaints
-          .filter(c => c.faculty === currentUser || (currentUserAccount && c.facultyEmail === currentUserAccount.email))
+          .filter(c =>
+            c.faculty === currentUser ||
+            (currentUserAccount && c.facultyEmail === currentUserAccount.email) ||
+            (c.escalated && (c.escalatedTo === currentUser || (currentUserAccount && c.escalatedToEmail === currentUserAccount.email)))
+          )
           .map(c => sanitizeComplaint(c, currentUserAccount, role));
-        pageSub.textContent = mine.length + " complaint" + (mine.length === 1 ? "" : "s") + " routed to " + currentUser + ".";
+        pageSub.textContent = mine.length + " complaint" + (mine.length === 1 ? "" : "s") + " routed or escalated to " + currentUser + ".";
         if (mine.length === 0) {
-          const e = document.createElement("div"); e.className = "panel empty"; e.textContent = "Nothing assigned to you right now."; content.appendChild(e); return;
+          const e = document.createElement("div"); e.className = "panel empty"; e.textContent = "Nothing assigned or escalated to you right now."; content.appendChild(e); return;
         }
         mine.forEach(c => content.appendChild(ticketCard(c, { showStudent: true, canAct: true })));
       }
@@ -5280,7 +5417,8 @@
         }
         db.complaints.forEach(c => {
           const safeC = sanitizeComplaint(c, currentUserAccount, role);
-          if (canView(safeC)) content.appendChild(ticketCard(safeC, { showStudent: true, canAct: (safeC.faculty === currentUser || (currentUserAccount && safeC.facultyEmail === currentUserAccount.email)) && !safeC.isRedacted }));
+          const isEscalatedTarget = safeC.escalated && (safeC.escalatedTo === currentUser || (currentUserAccount && safeC.escalatedToEmail === currentUserAccount.email));
+          if (canView(safeC)) content.appendChild(ticketCard(safeC, { showStudent: true, canAct: (role === "admin" || isEscalatedTarget || safeC.faculty === currentUser || (currentUserAccount && safeC.facultyEmail === currentUserAccount.email)) && !safeC.isRedacted }));
           else content.appendChild(lockedRow(safeC));
         });
       }
@@ -5307,8 +5445,10 @@
       function renderAdminList(kind) {
         const isDept = kind === "dept";
         const list = isDept ? db.departments : db.categories;
-        pageTitle.textContent = isDept ? "Departments" : "Categories";
-        pageSub.textContent = "Managed by " + ADMIN_NAME + ". These populate the dropdowns students use when filing a complaint.";
+        pageTitle.textContent = isDept ? "Departments" : "Categories & SLA Rules";
+        pageSub.textContent = isDept
+          ? ("Managed by " + ADMIN_NAME + ". These populate the department dropdowns students choose from.")
+          : ("Managed by " + ADMIN_NAME + ". Set category names and automatic escalation SLA windows (e.g. 24h for Harassment/ICC).");
         const panel = document.createElement("div");
         panel.className = "panel";
         const listWrap = document.createElement("div");
@@ -5316,7 +5456,10 @@
           const row = document.createElement("div");
           row.className = "list-row";
           const inUse = db.complaints.some(c => isDept ? c.department === item : c.category === item);
-          row.innerHTML = `<span>${escapeHtml(item)}</span>`;
+          const sla = (db.categorySla && db.categorySla[item]) || (item === "Harassment" ? 24 : (item === "Hostel" || item === "Infrastructure") ? 48 : 72);
+          row.innerHTML = isDept
+            ? `<span>${escapeHtml(item)}</span>`
+            : `<span><strong>${escapeHtml(item)}</strong> <span style="margin-left:8px; font-size:11.5px; color:var(--ink-soft);">(${sla}h auto-escalation SLA)</span></span>`;
           const rm = document.createElement("button");
           rm.className = "rm";
           rm.textContent = inUse ? "In use" : "Remove";
@@ -5343,30 +5486,135 @@
         panel.appendChild(listWrap);
         const addRow = document.createElement("div");
         addRow.className = "add-row";
-        addRow.innerHTML = `<input type="text" placeholder="Add a new ${isDept ? "department" : "category"}" data-new-item><button class="btn" data-add-item>Add</button>`;
+        addRow.innerHTML = isDept
+          ? `<input type="text" placeholder="Add a new department" data-new-item><button class="btn" data-add-item>Add</button>`
+          : `<input type="text" placeholder="Add a new category (e.g. Exam Cell)" data-new-item><select data-new-sla style="max-width:145px;"><option value="24">24h SLA (Urgent)</option><option value="36">36h SLA</option><option value="48">48h SLA</option><option value="72" selected>72h SLA (Standard)</option></select><button class="btn" data-add-item>Add</button>`;
         panel.appendChild(addRow);
         content.appendChild(panel);
         const inp = addRow.querySelector("[data-new-item]");
+        const slaSel = addRow.querySelector("[data-new-sla]");
         async function addItem() {
           const v = inp.value.trim();
+          const slaHours = slaSel ? Number(slaSel.value || 72) : 72;
           if (!v) return;
           if (list.includes(v)) { toast("Already exists"); return; }
           if (apiEnabled) {
             try {
               const res = await apiRequest(`/api/${isDept ? "departments" : "categories"}`, {
                 method: "POST",
-                body: JSON.stringify({ name: v })
+                body: JSON.stringify(isDept ? { name: v } : { name: v, slaHours })
               });
               applyBootstrap(res.bootstrap);
               renderPage();
+              toast(isDept ? "Department added" : `Category added (${slaHours}h SLA)`);
             } catch (err) { toast(err.message || "Could not add item"); }
             return;
           }
           list.push(v);
+          if (!isDept) {
+            if (!db.categorySla) db.categorySla = {};
+            db.categorySla[v] = slaHours;
+          }
           save(); renderPage();
         }
         addRow.querySelector("[data-add-item]").addEventListener("click", addItem);
         inp.addEventListener("keydown", e => { if (e.key === "Enter") addItem(); });
+      }
+
+      function renderAdminFaculty() {
+        pageTitle.textContent = "Teachers, Faculty & Senior Escalation";
+        pageSub.textContent = "Add department teachers or senior escalation authorities (HOD / Dean / Pro-VC).";
+        const panel = document.createElement("div");
+        panel.className = "panel";
+        const facultyList = (db.users || []).filter(u => u.role === "faculty" || u.role === "admin");
+        const listWrap = document.createElement("div");
+        facultyList.forEach((u, idx) => {
+          const row = document.createElement("div");
+          row.className = "list-row";
+          const isSenior = u.role === "admin" || /senior|hod|dean|pro-vice|chief warden|icc/i.test(u.designation || "");
+          const badge = isSenior
+            ? `<span style="margin-left:8px; font-size:11px; padding:2px 7px; border-radius:99px; background:var(--amber-bg); color:var(--amber); font-weight:700;">Senior Authority</span>`
+            : `<span style="margin-left:8px; font-size:11px; padding:2px 7px; border-radius:99px; background:var(--brand-soft); color:var(--brand); font-weight:700;">Faculty</span>`;
+          row.innerHTML = `<div><div><strong>${escapeHtml(u.name)}</strong>${badge}</div><div style="font-size:12px; color:var(--ink-soft); margin-top:2px;">${escapeHtml(u.email)} · ${escapeHtml(u.dept || "Administration")}${u.designation ? " · " + escapeHtml(u.designation) : ""}</div></div>`;
+          const inUse = u.role === "admin" || db.complaints.some(c => c.facultyEmail === u.email || c.escalatedToEmail === u.email);
+          const rm = document.createElement("button");
+          rm.className = "rm";
+          rm.textContent = u.role === "admin" ? "Registrar" : (inUse ? "In use" : "Remove");
+          rm.disabled = inUse;
+          if (!inUse && u.role === "faculty") {
+            rm.addEventListener("click", async () => {
+              if (apiEnabled && u.userId) {
+                try {
+                  const res = await apiRequest(`/api/faculty/${encodeURIComponent(u.userId)}`, { method: "DELETE" });
+                  applyBootstrap(res.bootstrap);
+                  renderPage();
+                  toast("Faculty removed");
+                } catch (err) { toast(err.message || "Cannot remove faculty"); }
+                return;
+              }
+              const pos = db.users.indexOf(u);
+              if (pos > -1) db.users.splice(pos, 1);
+              save(); renderPage();
+            });
+          }
+          row.appendChild(rm);
+          listWrap.appendChild(row);
+        });
+        panel.appendChild(listWrap);
+
+        const formWrap = document.createElement("div");
+        formWrap.style.cssText = "margin-top:20px; padding-top:16px; border-top:1px solid var(--rule);";
+        formWrap.innerHTML = `
+          <div style="font-weight:700; margin-bottom:10px;">Add New Teacher / Senior Escalation Faculty</div>
+          <div class="row2">
+            <div class="field"><label>Full Name</label><input type="text" id="adm_fac_name" placeholder="e.g. Dr. Ritu Verma"></div>
+            <div class="field"><label>JKLU Email</label><input type="email" id="adm_fac_email" placeholder="e.g. ritu.verma@jklu.edu.in"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Department</label><select id="adm_fac_dept">${db.departments.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join("")}</select></div>
+            <div class="field"><label>Role / Seniority</label><select id="adm_fac_tier"><option value="Faculty Handler">Department Teacher / Faculty</option><option value="Senior Escalation Authority">Senior Escalation Faculty (HOD / Dean)</option></select></div>
+          </div>
+          <div class="field"><label>Designation (optional)</label><input type="text" id="adm_fac_desig" placeholder="e.g. Associate Professor, CSE (default password: faculty123)"></div>
+          <button class="btn" id="adm_fac_add">Add Teacher to Database</button>
+        `;
+        panel.appendChild(formWrap);
+        content.appendChild(panel);
+
+        formWrap.querySelector("#adm_fac_add").addEventListener("click", async () => {
+          const name = formWrap.querySelector("#adm_fac_name").value.trim();
+          const email = formWrap.querySelector("#adm_fac_email").value.trim().toLowerCase();
+          const dept = formWrap.querySelector("#adm_fac_dept").value;
+          const tier = formWrap.querySelector("#adm_fac_tier").value;
+          const rawDesig = formWrap.querySelector("#adm_fac_desig").value.trim();
+          const designation = tier === "Senior Escalation Authority"
+            ? (rawDesig ? `Senior Escalation · ${rawDesig}` : `Senior Escalation · ${dept}`)
+            : (rawDesig || `Faculty, ${dept}`);
+
+          if (!name || name.length < 2) { toast("Enter teacher's full name"); return; }
+          if (!email.endsWith("@jklu.edu.in")) { toast("Email must end with @jklu.edu.in"); return; }
+
+          if (apiEnabled) {
+            try {
+              const res = await apiRequest("/api/faculty", {
+                method: "POST",
+                body: JSON.stringify({ name, email, dept, designation })
+              });
+              applyBootstrap(res.bootstrap);
+              renderPage();
+              toast(`Added ${name} (${dept})`);
+            } catch (err) { toast(err.message || "Could not add faculty"); }
+            return;
+          }
+          if (db.users.some(u => u.email.toLowerCase() === email)) { toast("Email already exists"); return; }
+          db.users.push({
+            id: "usr_" + Date.now(),
+            name, email, role: "faculty", dept, designation,
+            passwordHash: "79efb54c5fe18cf00f0bbbc8c645e093c3bc2d07cd80fd84b03631836f59d7e0",
+            salt: "salt_jklu", authProvider: "email", verified: true
+          });
+          FACULTY.push({ name, email, dept, designation });
+          save(); renderPage(); toast(`Added ${name} (${dept})`);
+        });
       }
 
       function renderPage() {
@@ -5383,6 +5631,7 @@
         } else {
           if (currentPage === "depts") renderAdminList("dept");
           else if (currentPage === "cats") renderAdminList("cat");
+          else if (currentPage === "faculty") renderAdminFaculty();
           else renderFacultyAll();
         }
       }
